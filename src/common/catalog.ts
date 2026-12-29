@@ -1,0 +1,192 @@
+// What a customer can pick in the forms. The frontend has its own copy for rendering
+// (services: frontend/lib/catalog.json; the rest: frontend/lib/data.js and frontend/lib/constants/india.js);
+// test/unit/catalog-sync.spec.ts fails if the two drift apart, because a value the API does not know
+// makes every booking fail.
+
+// Every bookable service, grouped (in the comments) by the website's categories.
+export const SERVICES = [
+  // Home Cleaning
+  'Full home deep cleaning',
+  'Bathroom deep cleaning',
+  'Kitchen deep cleaning',
+  'Sofa & upholstery cleaning',
+  'Carpet cleaning',
+  'Mattress cleaning',
+  'Water tank cleaning',
+  'Home sanitisation',
+  'Move-in / move-out cleaning',
+  // Plumbing
+  'Tap & mixer repair',
+  'Leakage repair',
+  'Drain & blockage cleaning',
+  'Toilet & flush repair',
+  'Wash basin & sink installation',
+  'Pipe installation & repair',
+  'Bathroom fittings installation',
+  'Water motor & pump installation',
+  'Emergency plumbing',
+  // Electrical Repair
+  'Electrical repair',
+  'Fan installation & repair',
+  'Switch & socket repair',
+  'Light & fixture installation',
+  'Wiring & rewiring',
+  'MCB & distribution board repair',
+  'Doorbell installation',
+  'Residential electrical',
+  'Commercial electrical',
+  'Industrial electrical',
+  'Electrical safety audit',
+  'Load calculation',
+  'Earthing systems',
+  'EV charger installation',
+  'Emergency service',
+  // AC Service
+  'AC service & cleaning',
+  'AC foam-jet deep cleaning',
+  'AC repair',
+  'AC gas refill',
+  'AC installation',
+  'AC uninstallation',
+  // Appliance Repair
+  'Washing machine repair',
+  'Refrigerator repair',
+  'Microwave & oven repair',
+  'Geyser & water heater repair',
+  'Water purifier (RO) service',
+  'Chimney & hob repair',
+  'Television repair',
+  'Air cooler repair',
+  'Inverter & UPS repair',
+  // Painting
+  'Full home painting',
+  'Room & wall painting',
+  'Exterior painting',
+  'Texture & stencil painting',
+  'Waterproofing',
+  'Wood polishing',
+  'Wallpaper installation',
+  // Solar & Energy
+  'Solar installation',
+  'Solar AMC',
+  'Panel cleaning',
+  'Solar water heater installation',
+  'Home inverter & battery setup',
+  // Carpentry
+  'Furniture repair',
+  'Furniture assembly',
+  'Door & lock repair',
+  'Bed & wardrobe repair',
+  'Curtain rod & blinds installation',
+  'Modular kitchen repair',
+  'TV wall mounting',
+  'Drilling & hanging',
+  // Pest Control
+  'General pest control',
+  'Cockroach control',
+  'Termite control',
+  'Bed bug control',
+  'Mosquito control',
+  'Rodent control',
+  // Smart Home & Security
+  'CCTV installation',
+  'Video door phone installation',
+  'Smart lock installation',
+  'Wi-Fi & network setup',
+  'Home automation setup',
+  // Home Renovation
+  'Tiling & flooring',
+  'False ceiling installation',
+  'Masonry & civil work',
+  'Modular kitchen installation',
+  'Bathroom renovation',
+  // Salon for Women
+  'Waxing',
+  'Facial & cleanup',
+  'Manicure & pedicure',
+  'Threading',
+  "Women's haircut & styling",
+  'Hair colour',
+  'Bridal & party make-up',
+  // Salon for Men
+  "Men's haircut",
+  'Beard trim & shave',
+  "Men's facial & cleanup",
+  'Hair colour for men',
+  'Head massage',
+  // Spa & Massage
+  'Full body massage',
+  'Deep tissue massage',
+  'Foot reflexology',
+  'Head & shoulder massage',
+  // Car Care at Home
+  'Car wash at home',
+  'Car interior deep cleaning',
+  'Car battery replacement',
+  'Bike service at home',
+  // Packers & Movers
+  'Local home shifting',
+  'Intercity home shifting',
+  'Office shifting',
+  'Vehicle transport',
+  // Laundry & Dry Cleaning
+  'Wash & fold',
+  'Dry cleaning',
+  'Steam ironing',
+  'Shoe cleaning',
+  // Gardening
+  'Garden maintenance',
+  'Lawn mowing',
+  'Plant care & potting',
+  'Balcony & terrace garden setup',
+] as const;
+
+export const CITIES = [
+  'Bhubaneswar',
+  'Cuttack',
+  'Delhi NCR',
+  'Mumbai',
+  'Pune',
+  'Bengaluru',
+  'Hyderabad',
+  'Jaipur',
+  'Ahmedabad',
+  'Kolkata',
+] as const;
+
+// PLACEHOLDER installers (same as the frontend list). Replace with real, consenting installers.
+export const COMPANY_SLUGS = ['sunvolt', 'helio-grid', 'rooftop-one', 'zenith-pv', 'gridwise'] as const;
+
+export const INDIAN_STATES = [
+  'Andhra Pradesh',
+  'Arunachal Pradesh',
+  'Assam',
+  'Bihar',
+  'Chhattisgarh',
+  'Delhi',
+  'Goa',
+  'Gujarat',
+  'Haryana',
+  'Himachal Pradesh',
+  'Jharkhand',
+  'Karnataka',
+  'Kerala',
+  'Madhya Pradesh',
+  'Maharashtra',
+  'Manipur',
+  'Meghalaya',
+  'Mizoram',
+  'Nagaland',
+  'Odisha',
+  'Punjab',
+  'Rajasthan',
+  'Sikkim',
+  'Tamil Nadu',
+  'Telangana',
+  'Tripura',
+  'Uttar Pradesh',
+  'Uttarakhand',
+  'West Bengal',
+] as const;
+
+export const CONSUMER_TYPES = ['Residential', 'Commercial', 'Industrial'] as const;
