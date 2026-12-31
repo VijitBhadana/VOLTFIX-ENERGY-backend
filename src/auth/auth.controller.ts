@@ -3,6 +3,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { TEN_MINUTES } from '../common/rate-limit.guard';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { AdminAccessService, AdminRequest } from './admin-access.service';
 import { AuthGuard, CurrentAuth } from './auth.guard';
 import {
   SignupInput,
@@ -35,6 +36,7 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly signups: SignupsService,
     private readonly sessions: SessionsService,
+    private readonly admin: AdminAccessService,
   ) {}
 
   // → 201 { ok, ticket }. The same answer whether or not the email already has an account.
@@ -64,11 +66,20 @@ export class AuthController {
     return { user: await this.signups.verify(body.ticket, body.code, req, res) };
   }
 
+  // → 200 { user }, or { user: null, admin: true } with ADMIN_EMAIL and ADMIN_PASSWORD
   @Post('login')
   @HttpCode(200)
   @Throttle({ default: { limit: 20, ttl: TEN_MINUTES } })
   async login(@Body(new ZodValidationPipe(loginSchema)) body: { email: string; password: string }, @Req() req: AuthedRequest, @Res({ passthrough: true }) res: Response) {
-    return { user: await this.auth.login(body.email, body.password, req, res) };
+    if (this.admin.owns(body.email)) {
+      await this.admin.login(body.password, req, res);
+      const member = await this.sessions.resolve(req); // one sign-in per browser
+      if (member) await this.sessions.destroy(member.sessionId, res);
+      return { user: null, admin: true };
+    }
+    const user = await this.auth.login(body.email, body.password, req, res);
+    await this.admin.logout(req, res);
+    return { user };
   }
 
   @Post('logout')
@@ -76,6 +87,7 @@ export class AuthController {
   @Throttle({ default: { limit: 30, ttl: TEN_MINUTES } })
   async logout(@Req() req: AuthedRequest, @Res({ passthrough: true }) res: Response) {
     await this.auth.logout(req, res);
+    await this.admin.logout(req, res);
     return { ok: true };
   }
 
@@ -87,10 +99,11 @@ export class AuthController {
     return { ok: true, signedOut: await this.auth.logoutEverywhere(auth, res) };
   }
 
-  // → { user } or { user: null }. 200 either way, so a signed-out visitor's console stays clean.
+  // → { user } or { user: null }, and admin: true in the admin's browser. 200 either way, so a signed-out visitor's console stays clean.
   @Get('me')
-  async me(@Req() req: AuthedRequest) {
-    return { user: (await this.sessions.resolve(req))?.user ?? null };
+  async me(@Req() req: AuthedRequest & AdminRequest) {
+    const user = (await this.sessions.resolve(req))?.user ?? null;
+    return (await this.admin.resolve(req)) ? { user, admin: true } : { user };
   }
 
   // → 200 { ok } always. The work runs after the answer, so its timing tells nothing either.

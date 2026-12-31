@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { ApiError } from '../common/api-error';
 import { APP_CONFIG, AppConfig } from '../config/config';
 import { DatabaseService } from '../database/database.service';
 import { hashToken, newSessionToken } from './tokens';
@@ -21,6 +22,8 @@ export type AuthedRequest = Request & { auth?: Auth };
 
 /** Columns that make a `User`, for queries that join users as `u`. */
 export const USER_COLUMNS = `u.id, u.email, u.name, u.phone, u.role, u.email_verified_at is not null as "emailVerified", u.created_at as "createdAt"`;
+
+export const BANNED = 'This account has been blocked, so it cannot be used any more. If you think this is a mistake, please write to us.';
 
 /** A session ends after this long without a visit, even before SESSION_DAYS is up. */
 const IDLE_DAYS = 14;
@@ -56,13 +59,15 @@ export class SessionsService {
     return this.config.auth.cookieSecure ? '__Host-vf_session' : 'vf_session';
   }
 
+  /** Signs the browser in. Refuses banned accounts, whichever way they got here (log in, sign up, password reset). */
   async create(userId: string, req: Request, res: Response): Promise<string> {
     const token = newSessionToken();
     const { rows } = await this.db.query<{ id: string }>(
       `insert into sessions (user_id, token_hash, user_agent, expires_at)
-       values ($1, $2, $3, now() + make_interval(days => $4)) returning id`,
+       select $1::uuid, $2::bytea, $3::text, now() + make_interval(days => $4) where not exists (select 1 from bans where user_id = $1::uuid) returning id`,
       [userId, hashToken(token), String(req.headers['user-agent'] ?? '').slice(0, 200), this.config.auth.sessionDays],
     );
+    if (!rows[0]) throw new ApiError(403, BANNED, { reason: 'banned' });
     await this.db.query(
       `delete from sessions where user_id = $1 and id not in
          (select id from sessions where user_id = $1 order by created_at desc limit $2)`,
@@ -81,7 +86,8 @@ export class SessionsService {
     const { rows } = await this.db.query<User & { sessionId: string; stale: boolean }>(
       `select s.id as "sessionId", s.last_seen_at < now() - interval '1 hour' as stale, ${USER_COLUMNS}
          from sessions s join users u on u.id = s.user_id
-        where s.token_hash = $1 and s.expires_at > now() and s.last_seen_at > now() - make_interval(days => $2)`,
+        where s.token_hash = $1 and s.expires_at > now() and s.last_seen_at > now() - make_interval(days => $2)
+          and not exists (select 1 from bans b where b.user_id = u.id)`,
       [hashToken(token), IDLE_DAYS],
     );
     const row = rows[0];

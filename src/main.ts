@@ -24,6 +24,9 @@ async function bootstrap(): Promise<void> {
   server.maxRequestsPerSocket = 1000;
   adapter.setHttpServer(server);
   await app.listen(config.port, '0.0.0.0');
+  if (config.env === 'production' && !config.proxySecret) {
+    Logger.warn('PROXY_SECRET is not set: anyone can call this API directly with a made-up IP address and get past the per-IP limits', 'Bootstrap');
+  }
   Logger.log(`VoltFix API listening on http://localhost:${config.port}/api`, 'Bootstrap');
 }
 

@@ -99,3 +99,13 @@ describe('Supabase connection settings', () => {
     expect(() => buildPoolConfig(db('not a url'))).toThrow(/not a valid/);
   });
 });
+
+describe('admin and proxy settings', () => {
+  test('email and password go together, the password is long, the secret is random enough', () => {
+    expect(loadConfig({}).admin).toBeUndefined();
+    expect(loadConfig({ ADMIN_EMAIL: 'Boss@Example.com', ADMIN_PASSWORD: 'long-enough-1' }).admin).toEqual({ email: 'boss@example.com', password: 'long-enough-1' });
+    expect(() => loadConfig({ ADMIN_EMAIL: 'boss@example.com' })).toThrow(/together/);
+    expect(() => loadConfig({ ADMIN_EMAIL: 'boss@example.com', ADMIN_PASSWORD: 'short' })).toThrow(/12 characters/);
+    expect(() => loadConfig({ PROXY_SECRET: 'short' })).toThrow(/PROXY_SECRET/);
+  });
+});

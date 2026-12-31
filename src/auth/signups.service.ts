@@ -2,16 +2,18 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ApiError } from '../common/api-error';
+import { canonicalEmail } from '../common/fields';
 import { APP_CONFIG, AppConfig } from '../config/config';
 import { DatabaseService } from '../database/database.service';
 import { MailService } from '../mail/mail.service';
 import { accountExists, verifyEmailCode } from '../mail/templates';
+import { AdminAccessService } from './admin-access.service';
 import type { SignupInput } from './auth.schemas';
 import { CODE_MAX_TRIES, CODE_MINUTES, RESEND_SECONDS } from './codes.service';
 import { aadhaarHash, seal } from './identity';
 import { LimitsService, NOTICE_LIMIT, SEND_LIMIT } from './limits.service';
 import { hashPassword } from './password';
-import { SessionsService, User } from './sessions.service';
+import { BANNED, SessionsService, User } from './sessions.service';
 import { hashCode, hashToken, newCode, newSessionToken, sameBytes } from './tokens';
 
 /** How long a sign-up waits for its code before it has to be started again. */
@@ -38,6 +40,7 @@ export class SignupsService {
     private readonly limits: LimitsService,
     private readonly mail: MailService,
     private readonly sessions: SessionsService,
+    private readonly admin: AdminAccessService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -64,7 +67,7 @@ export class SignupsService {
 
     // An address that is taken is written too, under a ticket nobody has, and removed right away:
     // storing the photo takes a moment, and a quicker answer would tell that the account exists.
-    const taken = Boolean(existing.rows[0]);
+    const taken = Boolean(existing.rows[0]) || this.admin.owns(input.email);
     const id = randomUUID();
     const code = newCode();
     const person = input.identity && key
@@ -122,6 +125,17 @@ export class SignupsService {
     }
 
     if (p.role === 'pro' && !p.identified) throw new ApiError(400, 'Please start again and add your Aadhaar details.');
+
+    // Banned people do not get a new account with the same mailbox, mobile or Aadhaar. Told only to someone who
+    // has shown the email is theirs, like the Aadhaar answer below.
+    const banned = await this.db.query(
+      'select 1 from bans b, pending_signups p where p.id = $1 and (b.email = $2 or b.phone = p.phone or b.aadhaar_hash = p.aadhaar_hash) limit 1',
+      [p.id, canonicalEmail(p.email)],
+    );
+    if (banned.rowCount) {
+      await this.db.query('delete from pending_signups where id = $1', [p.id]);
+      throw new ApiError(403, BANNED, { reason: 'banned' });
+    }
 
     // One statement, so a professional's account never exists without their identity.
     let user: User | undefined;

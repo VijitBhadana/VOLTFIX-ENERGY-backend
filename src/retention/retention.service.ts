@@ -39,6 +39,8 @@ export class RetentionService {
     let auth = 0;
     for (const sql of [
       "delete from sessions where expires_at < now() or last_seen_at < now() - interval '14 days'",
+      'delete from admin_sessions where expires_at < now()',
+      "delete from admin_log where created_at < now() - interval '1 year'",
       'delete from pending_signups where expires_at < now()',
       "delete from auth_codes where created_at < now() - interval '1 day'",
       "delete from auth_limits where window_start < now() - interval '1 day'",

@@ -1,4 +1,6 @@
 import { Global, Module } from '@nestjs/common';
+import { AdminAccessService } from './admin-access.service';
+import { AdminGuard } from './admin.guard';
 import { AuthController } from './auth.controller';
 import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
@@ -11,7 +13,7 @@ import { SignupsService } from './signups.service';
 @Global()
 @Module({
   controllers: [AuthController],
-  providers: [AuthService, SignupsService, SessionsService, CodesService, LimitsService, AuthGuard],
-  exports: [SessionsService, AuthGuard],
+  providers: [AuthService, SignupsService, SessionsService, CodesService, LimitsService, AuthGuard, AdminAccessService, AdminGuard],
+  exports: [SessionsService, AuthGuard, AdminAccessService, AdminGuard],
 })
 export class AuthModule {}

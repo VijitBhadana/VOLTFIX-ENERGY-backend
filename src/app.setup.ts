@@ -1,6 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
+import { onlyFromWebsite } from './common/client-ip';
 import type { AppConfig } from './config/config';
 
 /** Express "trust proxy": a hop count ("1"), true/false, or a comma list of addresses / subnets. */
@@ -20,6 +21,7 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): Ne
     res.setHeader('Cache-Control', 'no-store'); // API answers are personal or live; never cache them
     next();
   });
+  app.use(onlyFromWebsite(config.proxySecret));
   // Browsers calling the API directly (not through the Next.js proxy) need CORS; only listed origins get it.
   app.enableCors({
     origin: config.allowedOrigins,

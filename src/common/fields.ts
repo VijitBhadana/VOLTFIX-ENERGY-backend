@@ -6,6 +6,15 @@ import { CITIES } from './catalog';
 export const clean = (max: number) => z.string().trim().max(max);
 export const personName = clean(80).min(2, 'Enter your full name');
 export const email = z.string().trim().toLowerCase().max(120).pipe(z.email('Enter a valid email address'));
+/**
+ * One spelling for all addresses that reach the same mailbox, for bans: without "+tag", and for Gmail
+ * without the dots it ignores. Only for comparing, never for sending.
+ */
+export function canonicalEmail(address: string): string {
+  const [name, domain] = address.toLowerCase().split('@');
+  const base = name.split('+')[0] || name;
+  return domain === 'gmail.com' || domain === 'googlemail.com' ? `${base.replace(/\./g, '')}@gmail.com` : `${base}@${domain}`;
+}
 export const phone = z
   .string()
   .trim()

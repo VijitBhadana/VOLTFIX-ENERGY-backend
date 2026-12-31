@@ -83,7 +83,7 @@ export class AuthService {
 
   /** Always answers the same; only an existing account gets an email. */
   async forgotPassword(email: string): Promise<void> {
-    const { rows } = await this.db.query<{ id: string; email: string; name: string }>('select id, email, name from users where email = $1', [email]);
+    const { rows } = await this.db.query<{ id: string; email: string; name: string }>('select id, email, name from users u where email = $1 and not exists (select 1 from bans where user_id = u.id)', [email]);
     const user = rows[0];
     if (!user) return;
     const code = await this.codes.issue(user, 'reset_password');
