@@ -9,6 +9,7 @@ export const bookingSchema = z.object({
   phone,
   email,
   city,
+  address: clean(300).min(8, 'Enter the full address: house, street, area and PIN code'),
   service: z.enum(SERVICES, { error: 'Select a service' }),
   date: z
     .string()

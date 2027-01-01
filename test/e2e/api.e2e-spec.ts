@@ -57,7 +57,6 @@ run('VoltFix API (e2e, PostgreSQL)', () => {
       await db.query('delete from users where email = $1', [email]); // its session goes with it
       await db.query('delete from pending_signups where email = $1', [email]);
       await db.query('delete from auth_limits where key = $1', [limitKey(SECRET, 'send:signup', email)]);
-      await db.query('delete from electricians where email like $1', ['e2e-%@example.com']);
       await db.query("delete from leads where name = 'E2E Contact'");
       await db.query("delete from events where sid like 'e2e%'");
     }
@@ -117,7 +116,7 @@ run('VoltFix API (e2e, PostgreSQL)', () => {
 
   test('booking without an account → 401, and nothing is stored', async () => {
     const guest = `e2e-guest-${Date.now()}@example.com`;
-    const r = await http().post('/api/bookings').send({ name: 'E2E Guest', phone: '9876543210', email: guest, service: 'Solar AMC', city: 'Pune', date: inDays(2) });
+    const r = await http().post('/api/bookings').send({ name: 'E2E Guest', phone: '9876543210', email: guest, service: 'Solar AMC', address: '12 MG Road, Kothrud 411038', city: 'Pune', date: inDays(2) });
     expect(r.status).toBe(401);
     expect(r.body).toEqual({ error: 'Please log in to continue.' });
     expect((await db.query('select 1 from bookings where email = $1', [guest])).rowCount).toBe(0);
@@ -126,7 +125,7 @@ run('VoltFix API (e2e, PostgreSQL)', () => {
   test('booking is stored with a VF- reference and normalised fields', async () => {
     const r = await member
       .post('/api/bookings')
-      .send({ name: 'E2E Test', phone: '98765 43210', email: email.toUpperCase(), service: 'Solar AMC', city: 'Pune', date: inDays(2), website: '' });
+      .send({ name: 'E2E Test', phone: '98765 43210', email: email.toUpperCase(), service: 'Solar AMC', address: '12 MG Road, Kothrud 411038', city: 'Pune', date: inDays(2), website: '' });
     expect(r.status).toBe(201);
     expect(r.body.ok).toBe(true);
     expect(r.body.ref).toMatch(/^VF-[A-Z0-9]{8}$/);
@@ -136,6 +135,7 @@ run('VoltFix API (e2e, PostgreSQL)', () => {
       [ref],
     );
     expect(rows[0]).toEqual({ phone: '+919876543210', email, status: 'new', company: null, d: inDays(2) });
+    expect(r.body.code).toMatch(/^\d{6}$/);
   });
 
   test('booking validation → 400 with per-field errors', async () => {
@@ -148,7 +148,7 @@ run('VoltFix API (e2e, PostgreSQL)', () => {
   test('honeypot: bots get a fake success and nothing is stored', async () => {
     const r = await member
       .post('/api/bookings')
-      .send({ name: 'Bot', phone: '9876543210', email, service: 'Solar AMC', city: 'Pune', date: inDays(2), website: 'http://spam' });
+      .send({ name: 'Bot', phone: '9876543210', email, service: 'Solar AMC', address: '12 MG Road, Kothrud 411038', city: 'Pune', date: inDays(2), website: 'http://spam' });
     expect(r.status).toBe(201);
     const { rows } = await db.query('select 1 from bookings where ref = $1', [r.body.ref]);
     expect(rows).toHaveLength(0);
@@ -170,13 +170,10 @@ run('VoltFix API (e2e, PostgreSQL)', () => {
     expect(wrong.body.bookings).toEqual([]);
   });
 
-  test('electrician application and contact message are stored', async () => {
-    const e = await http().post('/api/electricians').send({ name: 'E2E Pro', phone: '9876543210', email, city: 'Delhi NCR', skills: 'wiring', experience: '4' });
-    expect(e.status).toBe(201);
+  test('contact message is stored', async () => {
     const c = await http().post('/api/contact').send({ name: 'E2E Contact', phone: '9876543210', message: 'Hello there' });
     expect(c.status).toBe(201);
-    const { rows } = await db.query('select experience_years from electricians where email = $1', [email]);
-    expect(rows[0].experience_years).toBe(4);
+    expect((await db.query("select 1 from leads where name = 'E2E Contact'")).rowCount).toBeGreaterThan(0);
   });
 
   test('CSRF: foreign browser origins are rejected; the site itself and FRONTEND_URL are allowed', async () => {
@@ -232,7 +229,7 @@ run('VoltFix API (e2e, PostgreSQL)', () => {
     const send = (ip?: string) => {
       const r = member.post('/api/bookings');
       if (ip) r.set('X-Forwarded-For', ip);
-      return r.send({ name: 'E2E Test', phone: '9876543210', email, service: 'Solar AMC', city: 'Pune', date: inDays(3) });
+      return r.send({ name: 'E2E Test', phone: '9876543210', email, service: 'Solar AMC', address: '12 MG Road, Kothrud 411038', city: 'Pune', date: inDays(3) });
     };
     let last = await send();
     for (let i = 0; i < 6 && last.status !== 429; i++) last = await send();

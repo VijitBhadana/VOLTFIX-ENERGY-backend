@@ -43,6 +43,7 @@ export class RetentionService {
       "delete from admin_log where created_at < now() - interval '1 year'",
       'delete from pending_signups where expires_at < now()',
       "delete from auth_codes where created_at < now() - interval '1 day'",
+      "delete from notifications where created_at < now() - interval '90 days'",
       "delete from auth_limits where window_start < now() - interval '1 day'",
     ]) {
       auth += (await this.db.query(sql)).rowCount ?? 0;

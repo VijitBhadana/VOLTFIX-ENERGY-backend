@@ -14,6 +14,6 @@ import { SignupsService } from './signups.service';
 @Module({
   controllers: [AuthController],
   providers: [AuthService, SignupsService, SessionsService, CodesService, LimitsService, AuthGuard, AdminAccessService, AdminGuard],
-  exports: [SessionsService, AuthGuard, AdminAccessService, AdminGuard],
+  exports: [SessionsService, LimitsService, AuthGuard, AdminAccessService, AdminGuard],
 })
 export class AuthModule {}

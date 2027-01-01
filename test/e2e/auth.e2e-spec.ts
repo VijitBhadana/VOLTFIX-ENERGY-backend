@@ -124,7 +124,7 @@ run('Accounts (e2e, PostgreSQL)', () => {
 
   test('bookings made while signed in belong to the account', async () => {
     const date = new Date(Date.now() + 5.5 * 3600e3 + 2 * 86400e3).toISOString().slice(0, 10);
-    const b = await a().post('/api/bookings').send({ name: 'E2E Auth', phone: '9876543210', email, service: 'AC repair', city: 'Pune', date });
+    const b = await a().post('/api/bookings').send({ name: 'E2E Auth', phone: '9876543210', email, service: 'AC repair', address: '12 MG Road 411001', city: 'Pune', date });
     expect(b.status).toBe(201);
     const mine = await a().get('/api/bookings/mine');
     expect(mine.body.bookings.map((x: { ref: string }) => x.ref)).toEqual([b.body.ref]);

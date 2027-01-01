@@ -6,7 +6,7 @@ import { parseOrThrow } from '../../src/common/zod-validation.pipe';
 import { eventsSchema } from '../../src/analytics/events.schema';
 
 const inDays = (n: number) => new Date(Date.parse(todayIST()) + n * 86400e3).toISOString().slice(0, 10);
-const booking = { name: 'Asha Rao', phone: '98765 43210', email: 'Asha@Example.com ', city: 'Pune', service: 'Solar AMC', date: inDays(2) };
+const booking = { name: 'Asha Rao', phone: '98765 43210', email: 'Asha@Example.com ', city: 'Pune', service: 'Solar AMC', address: '12 MG Road, Kothrud 411038', date: inDays(2) };
 
 describe('validation', () => {
   test('phone numbers are normalised to +91XXXXXXXXXX', () => {
@@ -39,7 +39,7 @@ describe('validation', () => {
       expect(e).toBeInstanceOf(ApiError);
       const body = (e as ApiError).getResponse() as { error: string; fields: Record<string, string> };
       expect((e as ApiError).getStatus()).toBe(400);
-      expect(Object.keys(body.fields).sort()).toEqual(['city', 'date', 'email', 'name', 'phone', 'service']);
+      expect(Object.keys(body.fields).sort()).toEqual(['address', 'city', 'date', 'email', 'name', 'phone', 'service']);
     }
   });
 

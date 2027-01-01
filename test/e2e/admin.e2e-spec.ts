@@ -104,11 +104,12 @@ run('Admin panel (e2e, PostgreSQL)', () => {
 
   // Counted per address for 15 minutes: a run right after another one must not start with the old count.
   const forgetTries = () => db.query("delete from auth_limits where key like 'admin-ip:%' or key like 'admin-all:%'");
-  const reads = ['overview', 'users', 'bookings', 'applications', 'log'];
+  const reads = ['overview', 'users', 'bookings', 'applications', 'log', 'complaints', 'settings', 'notifications'];
   test('every admin route refuses visitors, customers and professionals', async () => {
     for (const b of [browser(), buyerBrowser, proBrowser]) {
       for (const p of [...reads, `users/${buyerId}`]) expect([p, (await b.get(`/api/admin/${p}`)).status]).toEqual([p, 401]);
       for (const p of ['ban', 'unban', 'identity']) expect([p, (await b.post(`/api/admin/users/${buyerId}/${p}`, { reason: 'x x x', password: ADMIN.password })).status]).toEqual([p, 401]);
+      for (const p of ['settings', 'notifications/read', `applications/${buyerId}/review`, `complaints/${buyerId}/resolve`]) expect([p, (await b.post(`/api/admin/${p}`, { approval: 'auto', approve: true, upTo: '1' })).status]).toEqual([p, 401]);
       expect((await b.get('/api/analytics/summary')).status).toBe(401);
     }
     const forged = await browser().get('/api/admin/users').set('Cookie', `vf_admin=${'A'.repeat(43)}; vf_session=${'A'.repeat(43)}`);
@@ -146,9 +147,9 @@ run('Admin panel (e2e, PostgreSQL)', () => {
 
   test('lists, search and details of buyers and professionals', async () => {
     const date = new Date(Date.now() + 5.5 * 3600e3 + 2 * 86400e3).toISOString().slice(0, 10);
-    const booked = await buyerBrowser.post('/api/bookings', { ...buyer, service: 'AC repair', city: 'Pune', date, notes: '<b>gate 2</b>' });
+    const booked = await buyerBrowser.post('/api/bookings', { ...buyer, service: 'AC repair', address: '12 MG Road 411001', city: 'Pune', date, notes: '<b>gate 2</b>' });
     expect(booked.status).toBe(201);
-    expect((await proBrowser.post('/api/electricians', { ...pro, city: 'Pune', skills: 'wiring', experience: 4 })).status).toBe(201);
+    expect((await proBrowser.post('/api/jobs/profile', { city: 'Pune', services: ['Wiring & rewiring'], skills: 'wiring', experience: 4 })).status).toBe(200);
 
     const find = async (q: string) => (await admin.get(`/api/admin/users?${q}`)).body.rows.map((u: { id: string }) => u.id);
     expect(await find(`role=customer&q=${encodeURIComponent(buyer.email)}`)).toEqual([buyerId]);
@@ -249,6 +250,10 @@ run('Admin panel (e2e, PostgreSQL)', () => {
     expect((await second.get('/api/admin/overview')).status).toBe(200);
     expect((await second.post('/api/auth/logout')).status).toBe(200);
     expect((await browser().get('/api/admin/overview').set('Cookie', cookie)).status).toBe(401);
+    // the open panel asking for notifications does not keep the admin signed in
+    await db.query("update admin_sessions set last_seen_at = now() - interval '50 minutes'");
+    expect((await admin.get('/api/admin/notifications')).status).toBe(200);
+    expect((await db.query("select 1 from admin_sessions where last_seen_at > now() - interval '40 minutes'")).rowCount).toBe(0);
     await db.query("update admin_sessions set last_seen_at = now() - interval '61 minutes'");
     expect((await admin.get('/api/admin/overview')).status).toBe(401); // idle for an hour
   });

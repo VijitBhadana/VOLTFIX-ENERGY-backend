@@ -13,9 +13,10 @@ import type { AppConfig } from './config/config';
 import { ConfigModule } from './config/config.module';
 import { ContactModule } from './contact/contact.module';
 import { DatabaseModule } from './database/database.module';
-import { ElectriciansModule } from './electricians/electricians.module';
 import { HealthModule } from './health/health.module';
+import { JobsModule } from './jobs/jobs.module';
 import { MailModule } from './mail/mail.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { NotifyModule } from './notify/notify.module';
 import { RetentionModule } from './retention/retention.module';
 
@@ -39,9 +40,10 @@ export class AppModule {
         MailModule,
         NotifyModule,
         AuthModule,
+        NotificationsModule,
         HealthModule,
         BookingsModule,
-        ElectriciansModule,
+        JobsModule,
         ContactModule,
         CalculatorModule,
         AnalyticsModule,

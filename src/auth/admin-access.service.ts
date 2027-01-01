@@ -17,7 +17,7 @@ const TRIES_IN_ALL: Limit = { kind: 'admin-all', max: 100, windowSeconds: 3600 }
 const MAX_HOURS = 8;
 const IDLE_MINUTES = 60;
 
-export type AdminAction = 'login' | 'login_failed' | 'logout' | 'ban' | 'unban' | 'identity_view';
+export type AdminAction = 'login' | 'login_failed' | 'logout' | 'ban' | 'unban' | 'identity_view' | 'approve' | 'reject' | 'approval_mode' | 'complaint_resolved';
 export type AdminRequest = Request & { adminSession?: string | null };
 
 /**
@@ -84,10 +84,12 @@ export class AdminAccessService {
     if (req.adminSession !== undefined) return req.adminSession;
     const token = parseCookies(req.headers.cookie)[this.cookieName];
     if (!token || token.length > 100 || !this.credential || !this.db.configured) return (req.adminSession = null);
+    // The open panel asks for notifications by itself: that is not the admin being there, so the hour runs on.
+    const byItself = req.method === 'GET' && req.path === '/api/admin/notifications';
     const { rows } = await this.db.query<{ id: string }>(
-      `update admin_sessions set last_seen_at = now()
+      `update admin_sessions set last_seen_at = case when $4 then last_seen_at else now() end
         where token_hash = $1 and credential = $2 and expires_at > now() and last_seen_at > now() - make_interval(mins => $3) returning id`,
-      [hashToken(token), this.credential, IDLE_MINUTES],
+      [hashToken(token), this.credential, IDLE_MINUTES, byItself],
     );
     return (req.adminSession = rows[0]?.id ?? null);
   }

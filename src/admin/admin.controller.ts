@@ -6,7 +6,11 @@ import { AdminGuard } from '../auth/admin.guard';
 import { ApiError } from '../common/api-error';
 import { TEN_MINUTES } from '../common/rate-limit.guard';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { ListInput, UsersInput, banSchema, idSchema, identitySchema, listSchema, usersSchema } from './admin.schemas';
+import { type Approval, JobsService } from '../jobs/jobs.service';
+import {
+  ApplicationsInput, BookingsInput, ComplaintsInput, ListInput, UsersInput, applicationsSchema, approvalSchema, banSchema, bookingsSchema, complaintsSchema, idSchema, identitySchema, listSchema,
+  reviewSchema, usersSchema,
+} from './admin.schemas';
 import { AdminService } from './admin.service';
 
 const Id = () => Param('id', new ZodValidationPipe(idSchema));
@@ -18,6 +22,7 @@ export class AdminController {
   constructor(
     private readonly admin: AdminService,
     private readonly access: AdminAccessService,
+    private readonly jobs: JobsService,
   ) {}
 
   @Get('overview')
@@ -65,13 +70,49 @@ export class AdminController {
   }
 
   @Get('bookings')
-  bookings(@Query(new ZodValidationPipe(listSchema)) query: ListInput) {
+  bookings(@Query(new ZodValidationPipe(bookingsSchema)) query: BookingsInput) {
     return this.admin.bookings(query);
   }
 
   @Get('applications')
-  applications(@Query(new ZodValidationPipe(listSchema)) query: ListInput) {
+  applications(@Query(new ZodValidationPipe(applicationsSchema)) query: ApplicationsInput) {
     return this.admin.applications(query);
+  }
+
+  // Approve an application, or turn it down (also one that is listed already)
+  @Post('applications/:id/review')
+  @HttpCode(200)
+  async review(@Id() id: string, @Body(new ZodValidationPipe(reviewSchema)) body: { approve: boolean }, @Req() req: Request) {
+    const userId = await this.admin.review(id, body.approve);
+    if (userId) await this.access.log(body.approve ? 'approve' : 'reject', req, userId);
+    return { ok: true };
+  }
+
+  // Whether new applications wait for the admin ('manual') or are listed at once ('auto')
+  @Get('settings')
+  async settings() {
+    return { approval: await this.jobs.approval() };
+  }
+
+  @Post('settings')
+  @HttpCode(200)
+  async setSettings(@Body(new ZodValidationPipe(approvalSchema)) body: { approval: Approval }, @Req() req: Request) {
+    await this.jobs.setApproval(body.approval);
+    await this.access.log('approval_mode', req, null, body.approval === 'auto' ? 'Automatic' : 'Manual');
+    return { ok: true };
+  }
+
+  @Get('complaints')
+  complaints(@Query(new ZodValidationPipe(complaintsSchema)) query: ComplaintsInput) {
+    return this.admin.complaints(query);
+  }
+
+  @Post('complaints/:id/resolve')
+  @HttpCode(200)
+  async resolve(@Id() id: string, @Req() req: Request) {
+    const c = await this.admin.resolveComplaint(id);
+    if (c) await this.access.log('complaint_resolved', req, c.proId, c.ref);
+    return { ok: true };
   }
 
   @Get('log')
